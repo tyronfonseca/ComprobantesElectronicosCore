@@ -37,6 +37,15 @@ TEST(MoneyTest, ArithmeticOperations) {
     EXPECT_EQ(iva.toString(2), "1.30");
 }
 
+TEST(MoneyTest, MasDeCincoDecimalesSignificativosSeRechazanYLosCerosFinalesSeAceptan) {
+    EXPECT_THROW(Money::fromString("0.000019"), std::invalid_argument);
+    EXPECT_THROW(Money::fromString("1.123456"), std::invalid_argument);
+    EXPECT_THROW(Money::fromString("-5.000001"), std::invalid_argument);
+    EXPECT_EQ(Money::fromString("1.500000").scaledValue(), 150000);
+    EXPECT_EQ(Money::fromString("1.50000000000").scaledValue(), 150000);
+    EXPECT_EQ(Money::fromString("0.12345").scaledValue(), 12345);
+}
+
 TEST(MoneyTest, OverflowDetection) {
     EXPECT_THROW(Money::fromString("999999999999999999999999999999"), std::exception);
 }

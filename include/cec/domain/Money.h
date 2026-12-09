@@ -67,8 +67,11 @@ public:
                     if (fractionDigits < DECIMAL_PLACES) {
                         fractionPart = fractionPart * 10 + (c - '0');
                         fractionDigits++;
+                    } else if (c != '0') {
+                        // El Anexo admite 5 decimales como máximo: no se trunca en silencio un dígito significativo.
+                        // Los ceros a la derecha ("1.500000") no cambian el valor y se aceptan.
+                        throw std::invalid_argument("Más de 5 decimales");
                     }
-                    // Cualquier dígito más allá del 5to decimal se trunca o redondeará
                 }
             } else if (c == '.') {
                 if (hasDecimal) {

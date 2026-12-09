@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <cstring>
+#include <regex>
 
 #include "../support/CertificadoPrueba.h"
 #include "../support/Fixtures.h"
@@ -139,8 +140,10 @@ TEST(FirmaTest, FirmaFacturaElectronicaXadesEpesYVerificacionCriptografica) {
     EXPECT_NE(xmlFirmado.find("<ds:X509Certificate>"), std::string::npos);
     EXPECT_NE(xmlFirmado.find("<xades:QualifyingProperties"), std::string::npos);
     EXPECT_NE(xmlFirmado.find("<xades:SignedProperties"), std::string::npos);
-    EXPECT_NE(xmlFirmado.find("<xades:Identifier>https://tribunet.hacienda.go.cr/docs/esquemas/2016/v4.2/ResolucionComprobantesElectronicosDGT-R-48-2016_4.2.pdf</xades:Identifier>"), std::string::npos);
-    EXPECT_NE(xmlFirmado.find("<xades:Description>Politica de Firma de Comprobantes Electronicos</xades:Description>"), std::string::npos);
+    // Política de la v4.4 (Anexo 2): la URL del CDN y el SHA-256 del PDF que publica Hacienda
+    EXPECT_NE(xmlFirmado.find("<xades:Identifier>https://cdn.comprobanteselectronicos.go.cr/xml-schemas/Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_para_efectos_tributarios.pdf</xades:Identifier>"), std::string::npos);
+    EXPECT_NE(xmlFirmado.find("<ds:DigestValue>DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8=</ds:DigestValue>"), std::string::npos);
+    EXPECT_EQ(xmlFirmado.find("tribunet.hacienda.go.cr"), std::string::npos); // ya no la política de la v4.2
     EXPECT_NE(xmlFirmado.find("<ds:DigestValue>"), std::string::npos);
 
     // 4. Verificación matemática estricta con OpenSSL
@@ -392,4 +395,107 @@ TEST(FirmaTest, CApiFirmaEnDosPasos) {
     cec_result_free(comp);
 
     EXPECT_EQ(cec_completar_firma(nullptr, 0, firma.c_str(), &comp), CEC_STATUS_ERR_NULL_POINTER);
+}
+
+// ── Datos del certificado: nombres legibles en UTF-8 y fechas ISO 8601 ───────────────────────────
+
+namespace {
+
+crypto::CertificadoInfo infoDe(const std::string& cn) {
+    auto [signer, diags] = crypto::Pkcs12Signer::loadFromBytes(generarP12Prueba("1234", cn), "1234");
+    EXPECT_FALSE(diags.hasErrors());
+    return signer.getCertificadoInfo();
+}
+
+} // namespace
+
+TEST(CertificadoInfoTest, ElSujetoSaleLegibleConElAtributoMasEspecificoPrimero) {
+    const auto c = infoDe("CONTRIBUYENTE DEMO S.A.");
+    EXPECT_EQ(c.sujeto, "CN=CONTRIBUYENTE DEMO S.A., O=BCCR-SINPE, C=CR");
+    EXPECT_EQ(c.emisor, c.sujeto); // autofirmado
+    EXPECT_EQ(c.sujeto.find('/'), std::string::npos);   // ya no el formato heredado "/C=CR/O=..."
+}
+
+TEST(CertificadoInfoTest, LasTildesYLasEnesSeConservanEnUtf8) {
+    const auto c = infoDe("NOMBRE ÑANDÚ PEÑA");
+    EXPECT_EQ(c.sujeto, "CN=NOMBRE ÑANDÚ PEÑA, O=BCCR-SINPE, C=CR");
+    EXPECT_EQ(c.sujeto.find("\\xC3"), std::string::npos); // sin escapes de bytes
+    EXPECT_EQ(c.sujeto.find("\\C3"), std::string::npos);
+}
+
+TEST(CertificadoInfoTest, LosCaracteresEspecialesDeRfc4514SeEscapan) {
+    EXPECT_EQ(infoDe("A, B + C").sujeto, "CN=A\\, B \\+ C, O=BCCR-SINPE, C=CR");
+    EXPECT_EQ(infoDe("EMPRESA & CIA").sujeto, "CN=EMPRESA & CIA, O=BCCR-SINPE, C=CR"); // el & no es especial en RFC 4514
+    EXPECT_EQ(infoDe("#ID").sujeto, "CN=\\#ID, O=BCCR-SINPE, C=CR");
+}
+
+TEST(CertificadoInfoTest, ElEmisorDeLaFirmaVaEnRfc4514ComoEnElAnexo2) {
+    const auto c = infoDe("CA PRUEBA");
+    EXPECT_EQ(c.emisorDn, "CN=CA PRUEBA,O=BCCR-SINPE,C=CR"); // sin espacios y con el atributo más específico primero
+}
+
+TEST(CertificadoInfoTest, LosAtributosSinNombreCortoSalenComoOidYValorDer) {
+    // Como en el ejemplo del Anexo 2: 2.5.4.5=#130c342d3030302d303034303137 es el número de serie "4-000-004017" (PrintableString).
+    X509_NAME* name = X509_NAME_new();
+    X509_NAME_add_entry_by_txt(name, "serialNumber", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("4-000-004017"), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "C", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("CR"), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "O", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("BANCO CENTRAL DE COSTA RICA"), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "OU", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("DIVISION DE SERVICIOS FINANCIEROS"), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("CA SINPE - PERSONA FISICA"), -1, -1, 0);
+    // El mismo emisor del ejemplo del Anexo 2, en un certificado autofirmado
+    EVP_PKEY* pkey = EVP_PKEY_Q_keygen(nullptr, nullptr, "RSA", 2048);
+    X509* x = X509_new();
+    X509_set_pubkey(x, pkey);
+    X509_set_subject_name(x, name);
+    X509_set_issuer_name(x, name);
+    X509_gmtime_adj(X509_getm_notBefore(x), 0);
+    X509_gmtime_adj(X509_getm_notAfter(x), 3600);
+    X509_sign(x, pkey, EVP_sha256());
+    PKCS12* p12 = PKCS12_create("1234", "x", pkey, x, nullptr, 0, 0, 0, 0, 0);
+    unsigned char* buf = nullptr;
+    const int n = i2d_PKCS12(p12, &buf);
+    std::vector<uint8_t> bytes(buf, buf + n);
+    OPENSSL_free(buf);
+    PKCS12_free(p12);
+    X509_free(x);
+    X509_NAME_free(name);
+    EVP_PKEY_free(pkey);
+
+    auto [signer, diags] = crypto::Pkcs12Signer::loadFromBytes(bytes, "1234");
+    ASSERT_FALSE(diags.hasErrors());
+    EXPECT_EQ(signer.getCertificadoInfo().emisorDn,
+              "CN=CA SINPE - PERSONA FISICA,OU=DIVISION DE SERVICIOS FINANCIEROS,O=BANCO CENTRAL DE COSTA RICA,C=CR,2.5.4.5=#130c342d3030302d303034303137");
+    EXPECT_NE(signer.getCertificadoInfo().sujeto.find("serialNumber=4-000-004017"), std::string::npos); // la forma legible
+}
+
+TEST(CertificadoInfoTest, LasFechasSonIso8601Utc) {
+    const auto c = infoDe("FECHAS");
+    const std::regex iso("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$");
+    EXPECT_TRUE(std::regex_match(c.validoDesde, iso)) << c.validoDesde;
+    EXPECT_TRUE(std::regex_match(c.validoHasta, iso)) << c.validoHasta;
+    EXPECT_LT(c.validoDesde, c.validoHasta); // el orden de los textos ISO es el cronológico
+    // El certificado de prueba dura un año
+    EXPECT_EQ(std::atoi(c.validoHasta.substr(0, 4).c_str()) - std::atoi(c.validoDesde.substr(0, 4).c_str()) >= 0, true);
+}
+
+TEST(FirmaTest, UnEmisorConAmpersandOMenorQueFirmaYElXmlSigueSiendoValido) {
+    // Antes el nombre del emisor se copiaba sin escapar dentro de X509IssuerName y rompía el armado de la firma.
+    // (nombre del certificado, lo que debe quedar en X509IssuerName ya sin el escape XML pero con el de RFC 4514)
+    const std::vector<std::pair<std::string, std::string>> casos = {
+        {"EMPRESA & CIA S.A.", "CN=EMPRESA & CIA S.A.,O=BCCR-SINPE,C=CR"},
+        {"A < B > C", "CN=A \\< B \\> C,O=BCCR-SINPE,C=CR"},
+        {"COMILLA \" Y ' MIXTA", "CN=COMILLA \\\" Y ' MIXTA,O=BCCR-SINPE,C=CR"},
+    };
+    for (const auto& [cn, esperado] : casos) {
+        const auto p12 = generarP12Prueba("1234", cn);
+        auto res = service::ComprobanteService::process(fixtures::request("fe_servicios"));
+        ASSERT_TRUE(res.isSuccess);
+        auto firmado = service::ComprobanteService::signXml(res.xml, p12, "1234");
+        ASSERT_TRUE(firmado.isSuccess) << cn << ": " << (firmado.diagnostics.empty() ? "" : firmado.diagnostics.items()[0].message);
+
+        pugi::xml_document doc;
+        ASSERT_TRUE(doc.load_string(firmado.xml.c_str())) << cn;
+        const std::string emisor = doc.select_node("//*[local-name()='X509IssuerName']").node().text().as_string();
+        EXPECT_EQ(emisor, esperado);
+    }
 }

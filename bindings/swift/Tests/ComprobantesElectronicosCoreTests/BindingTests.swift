@@ -12,6 +12,11 @@ private let raiz = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent()
 private let golden = raiz.appendingPathComponent("test/golden")
 
+/// Todos los casos golden del core: un caso nuevo queda cubierto sin tocar este archivo.
+private let casosGolden: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: golden.path)) ?? [])
+    .filter { FileManager.default.fileExists(atPath: golden.appendingPathComponent("\($0)/request.json").path) }
+    .sorted()
+
 private func caso(_ nombre: String) throws -> ComprobanteRequest {
     let datos = try Data(contentsOf: golden.appendingPathComponent("\(nombre)/request.json"))
     return try JSONDecoder().decode(ComprobanteRequest.self, from: datos)
@@ -23,8 +28,7 @@ private func esperado(_ nombre: String) throws -> String {
 
 @Suite("procesar")
 struct Procesar {
-    @Test("mismo XML que el golden del core", arguments: ["fe_servicios", "fe_completa", "fe_surtido", "fe_usd", "fe_vehiculo_vin",
-                                                          "te", "nc", "nd", "fec", "fee", "rep"])
+    @Test("mismo XML que el golden del core", arguments: casosGolden)
     func golden(_ nombre: String) throws {
         let r = try FacturaElectronica.procesar(try caso(nombre))
         #expect(r.exito, "\(r.diagnosticos)")

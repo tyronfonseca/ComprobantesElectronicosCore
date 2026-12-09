@@ -8,6 +8,7 @@
 #include "cec/domain/Diagnostics.h"
 #include "cec/domain/Comprobante.h"
 #include "cec/parsing/ComprobanteRequestDTO.h"
+#include "cec/parsing/CaracteresXml.h"
 #include "cec/rules/RuleEngine.h"
 #include "cec/calculation/CalculationEngine.h"
 #include "cec/visitor/EscritorXml.h"
@@ -291,6 +292,7 @@ private:
 
     static domain::DiagnosticList parseDto(const parsing::ComprobanteRequestDTO& dto, domain::ComprobanteCanonico& outInv) {
         domain::DiagnosticList diags;
+        parsing::validarCaracteresXml(dto, diags); // un carácter ilegal en XML 1.0 no debe llegar al documento
 
         outInv.tipoDocumento = static_cast<domain::TipoDocumento>(codigoNumerico(dto.tipoDocumento));
         switch (outInv.tipoDocumento) {
@@ -467,8 +469,9 @@ private:
     }
 
     /**
-     * @brief TotalIVADevuelto (Anexo 1 pág. 55): solo con servicios de salud al 4% pagados con tarjeta, nunca mayor
-     * a su IVA, y obligatorio cuando se facturan esos servicios con tarjeta.
+     * @brief TotalIVADevuelto (Anexo 1 pág. 55): obligatorio cuando se facturan servicios de salud al 4% con tarjeta.
+     * El motor lo calcula (solo con esos servicios y nunca mayor a su IVA); queda en 0 en una venta mixta sin el
+     * monto de la tarjeta.
      */
     static void validarIvaDevuelto(const domain::ComprobanteCanonico& inv, domain::DiagnosticList& diags) {
         if (inv.isREP || inv.isFEE || inv.isFEC) return;
@@ -477,13 +480,7 @@ private:
             [](const domain::MedioPagoInfo& m) { return m.tipo == domain::MedioPago::Tarjeta; });
         const domain::Money& devuelto = inv.resumen.totalIvaDevuelto;
 
-        if (devuelto.isPositive()) {
-            if (!ivaSalud.isPositive() || !hayTarjeta) {
-                diags.addError("RULE_IVA_DEVUELTO_NO_APLICA", "resumenFactura.totalIVADevuelto", "El IVA devuelto solo procede con servicios de salud (CABYS 931) al 4% pagados con tarjeta.", domain::DiagnosticCategory::BusinessRule);
-            } else if (devuelto > ivaSalud) {
-                diags.addError("RULE_IVA_DEVUELTO_EXCEDE", "resumenFactura.totalIVADevuelto", "El IVA devuelto no puede ser mayor al IVA calculado en los servicios de salud al 4%.", domain::DiagnosticCategory::BusinessRule);
-            }
-        } else if (ivaSalud.isPositive() && hayTarjeta) {
+        if (!devuelto.isPositive() && ivaSalud.isPositive() && hayTarjeta) {
             diags.addError("RULE_IVA_DEVUELTO_REQUIRED", "resumenFactura.totalIVADevuelto", "El IVA devuelto es obligatorio al facturar servicios de salud pagados con tarjeta; en ventas mixtas se debe indicar previamente el monto pagado con tarjeta.", domain::DiagnosticCategory::BusinessRule);
         }
     }

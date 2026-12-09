@@ -76,3 +76,59 @@ TEST(ResultadoJson, IncluyeElComprobanteConLaEstructuraDelXml) {
     EXPECT_EQ(j["comprobante"]["Clave"], res.comprobante->clave);
     EXPECT_EQ(j["comprobante"]["ResumenFactura"]["TotalComprobante"], "100875.10000");
 }
+
+// Un número JSON no entero no pasa por double: el lector conserva sus dígitos como texto.
+TEST(LectorJson, LosNumerosDecimalesConservanTodosSusDigitos) {
+    const auto req = JsonCodec::decodeRequest(R"({"detalleServicio": [{
+        "cantidad": 1.5,
+        "precioUnitario": 1234567890123.45679,
+        "montoTotal": 0.123456789012345678,
+        "subTotal": -2.5,
+        "baseImponible": 12345678901234567890,
+        "impuestoAsumidoEmisorFabrica": 9007199254740993
+    }]})");
+    const auto& l = req.detalleServicio[0];
+    EXPECT_EQ(l.cantidad, "1.5");
+    EXPECT_EQ(l.precioUnitario, "1234567890123.45679"); // un double daría 1234567890123.4568
+    EXPECT_EQ(l.montoTotal, "0.123456789012345678");
+    EXPECT_EQ(l.subTotal, "-2.5");
+    EXPECT_EQ(l.baseImponible, "12345678901234567890");  // no cabe en int64
+    EXPECT_EQ(l.impuestoAsumidoEmisorFabrica, "9007199254740993"); // 2^53 + 1: un double lo redondea
+}
+
+TEST(LectorJson, LaNotacionCientificaSeExpandeSinPerdida) {
+    const auto req = JsonCodec::decodeRequest(R"({"detalleServicio": [
+        {"cantidad": 1e3, "precioUnitario": 1.5E-2, "subTotal": -2.5e+1, "montoTotal": 12.345e2, "baseImponible": 5e-5}]})");
+    const auto& l = req.detalleServicio[0];
+    EXPECT_EQ(l.cantidad, "1000");
+    EXPECT_EQ(l.precioUnitario, "0.015");
+    EXPECT_EQ(l.subTotal, "-25");
+    EXPECT_EQ(l.montoTotal, "1234.5");
+    EXPECT_EQ(l.baseImponible, "0.00005");
+}
+
+TEST(LectorJson, LosEnterosYLosTextosNoCambian) {
+    const auto req = JsonCodec::decodeRequest(R"({"plazoCredito": 30, "detalleServicio": [{"cantidad": 3, "precioUnitario": "89270.50", "articulo": 1}]})");
+    EXPECT_EQ(req.plazoCredito, 30);
+    EXPECT_EQ(req.detalleServicio[0].cantidad, "3");
+    EXPECT_EQ(req.detalleServicio[0].precioUnitario, "89270.50");
+}
+
+TEST(LectorJson, UnNumeroConDecimalesNoServeComoEnteroYEnUnCodigoLoRechazanLasReglas) {
+    // Como número de línea sigue siendo un error de tipo.
+    EXPECT_NE(mensajeDeError(R"({"detalleServicio": [{"numeroLinea": 1.5}]})").find("detalleServicio[0].numeroLinea"), std::string::npos);
+    // En un código de catálogo llega como el texto "1.5": no es un código válido y lo reporta el motor de reglas con su ruta.
+    EXPECT_EQ(JsonCodec::decodeRequest(R"({"tipoDocumento": 1.5})").tipoDocumento, "1.5");
+}
+
+TEST(LectorJson, UnJsonConBasuraDespuesDelValorEsInvalido) {
+    EXPECT_NE(mensajeDeError(R"({"clave":"x"} basura)").find("JSON inválido"), std::string::npos);
+    EXPECT_NE(mensajeDeError(R"({"clave":)").find("JSON inválido"), std::string::npos);
+    EXPECT_NE(mensajeDeError("").find("JSON inválido"), std::string::npos);
+}
+
+TEST(LectorJson, UnMontoNumericoConSeisDecimalesLlegaCompletoALasReglas) {
+    // Antes se redondeaba a 5 decimales en silencio; ahora el decimal llega tal cual y el motor decide.
+    const auto req = JsonCodec::decodeRequest(R"({"detalleServicio": [{"precioUnitario": 0.123456}]})");
+    EXPECT_EQ(req.detalleServicio[0].precioUnitario, "0.123456");
+}

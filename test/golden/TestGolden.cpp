@@ -41,7 +41,10 @@ TEST_P(GoldenTest, SalidaCoincideConLaEsperada) {
 
 INSTANTIATE_TEST_SUITE_P(Golden, GoldenTest,
     ::testing::Values("fe_servicios", "fe_completa", "fe_surtido", "fe_usd", "fe_vehiculo_vin",
-                      "te", "nc", "nd", "fec", "fee", "rep"),
+                      "te", "nc", "nd", "fec", "fee", "rep",
+                      "fe_exoneracion_parcial", "fe_iva_bienes_usados", "fe_impuesto_combustible", "fe_impuesto_alcohol",
+                      "fe_impuesto_bebida", "fe_salud_tarjeta", "fe_iva_devuelto_mixta", "fe_redondeo_decimales",
+                      "fe_descuentos_multiples", "rep_varias_lineas", "nc_referencia_fee"),
     [](const auto& info) { return info.param; });
 
 } // namespace

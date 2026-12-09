@@ -6,7 +6,7 @@ import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, sign } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,6 +22,12 @@ const raiz = join(import.meta.dirname, "..", "..", "..");
 const golden = join(raiz, "test", "golden");
 const require = createRequire(import.meta.url);
 
+/** Todos los casos golden del core: un caso nuevo queda cubierto sin tocar este archivo. */
+const casosGolden = readdirSync(golden, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+
 function caso(nombre: string): ComprobanteRequest {
     return JSON.parse(readFileSync(join(golden, nombre, "request.json"), "utf8"));
 }
@@ -33,7 +39,7 @@ before(async () => {
 });
 
 describe("procesar", () => {
-    for (const nombre of ["fe_servicios", "fe_completa", "fe_surtido", "te", "nc", "nd", "fec", "fee", "rep"]) {
+    for (const nombre of casosGolden) {
         test(`${nombre}: mismo XML que el golden del core`, () => {
             const r = fe.procesar(caso(nombre));
             assert.equal(r.exito, true, JSON.stringify(r.diagnosticos));

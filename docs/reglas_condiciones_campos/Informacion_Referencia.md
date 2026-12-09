@@ -3,12 +3,12 @@
 Se puede incluir un máximo de 10 repeticiones de información de referencia.
 Las referencias se utilizarán para los siguientes casos:
 
-    a. Nota de crédito que elimina un documento de referencia en forma c.mpleta.
-    b. Nota de débito que elimina una nota de crédito en la referencia en f.rma completa.
+    a. Nota de crédito que elimina un documento de referencia en forma completa.
+    b. Nota de débito que elimina una nota de crédito en la referencia en forma completa.
     c. Notas de crédito o débito que corrigen montos de otro documento.
     d. Factura electrónica por contingencia, sustituyendo un comprobante provisional.
     e. Cualquier documento relacionado con la factura electrónica.
-    f. Factura electrónica de compra, respaldando la compra a un no o ligado a emitir comprobantes electrónicos.
+    f. Factura electrónica de compra, respaldando la compra a un no obligado a emitir comprobantes electrónicos.
     g. Cualquier documento relacionado con un recibo de pago electrónico.
 
 | Etiqueta | Nombre | Tipo | Tamaño | Descripción | FE | FEE | FEC | TE | NC | ND | REP |

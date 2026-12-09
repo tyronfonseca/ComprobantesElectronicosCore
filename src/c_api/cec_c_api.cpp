@@ -1,5 +1,6 @@
 #include "cec/c_api/cec_c_api.h"
 #include "cec/codec/JsonCodec.h"
+#include "cec/codec/JsonDecimalExacto.h"
 #include "cec/service/ComprobanteService.h"
 #include "cec/common/DivisionTerritorial.h"
 #include "cec/common/Catalogos.h"
@@ -434,7 +435,7 @@ cec_result* resultadoMensaje(bool exito, const cec::domain::DiagnosticList& diag
     datos["status"] = exito ? "ok" : "invalid";
     datos["diagnostics"] = diagnosticosJson(diags);
     if (!xml.empty()) datos["xml"] = xml;
-    r->jsonData = datos.dump();
+    r->jsonData = datos.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     r->xmlData = std::move(xml);
     r->diagnosticos = diags.items();
     return r;
@@ -446,11 +447,6 @@ std::string campoMensaje(const nlohmann::json& j, const char* nombre) {
     const auto& v = j[nombre];
     if (v.is_string()) return v.get<std::string>();
     if (v.is_number_integer()) return std::to_string(v.get<long long>());
-    if (v.is_number()) {
-        std::ostringstream s;
-        s << std::fixed << std::setprecision(5) << v.get<double>();
-        return s.str();
-    }
     throw std::invalid_argument(std::string("El campo ") + nombre + " debe ser texto.");
 }
 
@@ -508,7 +504,7 @@ cec_status cec_mensaje_receptor_json(
     try {
         cec::mensaje::MensajeReceptorRequest req;
         try {
-            const auto j = nlohmann::json::parse(std::string_view(reinterpret_cast<const char*>(json_data), json_len));
+            const auto j = cec::codec::parsearDecimalExacto<nlohmann::json>(std::string_view(reinterpret_cast<const char*>(json_data), json_len));
             if (!j.is_object()) throw std::invalid_argument("El mensaje debe ser un objeto JSON.");
             req.clave = campoMensaje(j, "clave");
             req.numeroCedulaEmisor = campoMensaje(j, "numeroCedulaEmisor");

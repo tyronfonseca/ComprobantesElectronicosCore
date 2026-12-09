@@ -18,9 +18,10 @@ struct FirmaPreparada {
 class XadesSigner {
 public:
     // Constantes oficiales de la Política de Firma de Costa Rica (Resolución DGT-R-48-2016 v4.2/v4.3/v4.4)
-    static constexpr const char* HACIENDA_POLICY_URL = "https://tribunet.hacienda.go.cr/docs/esquemas/2016/v4.2/ResolucionComprobantesElectronicosDGT-R-48-2016_4.2.pdf";
-    static constexpr const char* HACIENDA_POLICY_DESC = "Politica de Firma de Comprobantes Electronicos";
-    static constexpr const char* HACIENDA_POLICY_HASH = "dMoQENAjgMcSNMglTl/3n2bGammD7UeAKax+phExc38=";
+    // Política de firma de la versión 4.4 (Anexo 2): el PDF de la resolución general sobre disposiciones técnicas de los
+    // comprobantes electrónicos. El hash es el SHA-256 de ese PDF en Base64 (se verificó contra el archivo publicado).
+    static constexpr const char* HACIENDA_POLICY_URL = "https://cdn.comprobanteselectronicos.go.cr/xml-schemas/Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_para_efectos_tributarios.pdf";
+    static constexpr const char* HACIENDA_POLICY_HASH = "DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8=";
 
     /**
      * Firma un documento XML oficial de Hacienda utilizando el estándar XAdES-EPES Enveloped (RSA-SHA256).

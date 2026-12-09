@@ -238,7 +238,7 @@ public:
         }
 
         // Una NC/ND modifica una FEE cuando la referencia es TipoDocIR 19 (Factura Electrónica de Exportación)
-        // o la clave referenciada es de tipo 09 (posiciones 29-30). Ojo: TipoDocIR 09 es "Devolución mercadería".
+        // o la clave referenciada es de tipo 09 (posiciones 30-31). Ojo: TipoDocIR 09 es "Devolución mercadería".
         bool modifiesFEE = false;
         // En NC/ND el CABYS no es obligatorio en notas financieras (códigos de referencia 09/10)
         // ni cuando el documento referenciado es anterior al 01/12/2020.
@@ -562,22 +562,6 @@ public:
                         }
                     }
                 }
-            }
-        }
-
-        // Resumen
-        if ((inv.isFEE || inv.isFEC || inv.isREP) && inv.resumen.totalIvaDevuelto.isPositive()) {
-            diags.addError("RULE_TOTAL_IVA_DEVUELTO_PROHIBIDO", "resumen.totalIvaDevuelto", "El campo TotalIVADevuelto está prohibido en este tipo de comprobante.", domain::DiagnosticCategory::BusinessRule);
-        }
-        if (inv.isREP) {
-            if (inv.resumen.totalImpAsumEmisorFabrica.isPositive()) {
-                diags.addError("RULE_REP_TOTAL_IMP_ASUM_FABRICA_PROHIBIDO", "resumen.totalImpAsumEmisorFabrica", "El campo TotalImpAsumEmisorFabrica está prohibido en Recibo Electrónico de Pago.", domain::DiagnosticCategory::BusinessRule);
-            }
-            if (inv.resumen.totalOtrosCargos.isPositive()) {
-                diags.addError("RULE_REP_TOTAL_OTROS_CARGOS_PROHIBIDO", "resumen.totalOtrosCargos", "El campo TotalOtrosCargos está prohibido en Recibo Electrónico de Pago.", domain::DiagnosticCategory::BusinessRule);
-            }
-            if (inv.resumen.totalDescuentos.isPositive()) {
-                diags.addError("RULE_REP_TOTAL_DESCUENTOS_PROHIBIDO", "resumen.totalDescuentos", "El campo TotalDescuentos está prohibido en Recibo Electrónico de Pago.", domain::DiagnosticCategory::BusinessRule);
             }
         }
     }

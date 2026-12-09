@@ -30,7 +30,7 @@ Pre-1.0. La API de C++, la ABI de C (versión 3) y los bindings pueden cambiar e
 
 | Plataforma | Estado |
 |---|---|
-| macOS arm64 (Apple Clang 21, OpenSSL 3.6) | Verificada: tests de C++, binding TypeScript y binding Swift (Swift 6.4), ejemplos de C y de C++, WebAssembly con Emscripten 6 |
+| macOS arm64 (Apple Clang 21, OpenSSL 3.6) | Verificada: tests de C++, binding TypeScript, binding Swift (Swift 6.4), ejemplos de C y de C++, WebAssembly con Emscripten 6 |
 | Linux (GCC 13) | Verificada en el CI: compilación con CMake y tests de C++ (197) |
 | Windows con MSVC | Verificada en el CI: MSVC 14.51 (Visual Studio 18) con CMake, Ninja y OpenSSL de vcpkg; los tests de C++ pasan (196: falta solo la comparación de la aritmética de 128 bits con `__int128`, que MSVC no tiene). El dinero usa `Aritmetica128.h`, en C++ estándar, y no `__int128`. Los casos de referencia se guardan con LF (`.gitattributes`) para que el checkout de Windows no los convierta a CRLF |
 | macOS (CI) | Verificada en el CI: Make, CMake, tests de C++ y de Swift |
@@ -65,13 +65,13 @@ Hay verificaciones que solo puede hacer el Ministerio de Hacienda porque depende
 
 ## Firma electrónica
 
-- XAdES-EPES envuelta (enveloped), RSA-SHA256, con la política de firma que usa Hacienda y las referencias al documento, a `SignedProperties` y a `KeyInfo`.
+- XAdES-EPES envuelta (enveloped), RSA-SHA256, con la política de firma del Anexo 2 v4.4 (el PDF de la resolución general en `cdn.comprobanteselectronicos.go.cr`, con su SHA-256 `DWxin1xW...` que coincide con el archivo publicado) y las referencias al documento, a `SignedProperties` y a `KeyInfo`.
 - Solo contenedores PKCS#12 (`.p12`, `.pfx`). No se validó con tarjetas inteligentes ni con otros tipos de llave. El algoritmo declarado es RSA-SHA256 y la biblioteca no comprueba que la llave del certificado sea RSA.
 - Sin sellado de tiempo (no es XAdES-T ni superior).
 - Hay firma en dos pasos para llaves que no pueden entrar al proceso (keystore de servidor, HSM): `prepararFirma` y `completarFirma`.
 - Cualquier cambio de bytes después de firmar invalida la firma, incluidos saltos de línea y espacios. No reformatee el XML firmado.
 - La firma generada se verificó con una implementación independiente de XMLDSig (libxml2 vía lxml) durante el desarrollo; esa verificación no forma parte de los tests del repositorio. El XML firmado cumple el XSD (ver "Validación contra los XSD").
-- No hay una validación sistemática contra el sandbox de Hacienda registrada en el repositorio. El flujo de envío (token, envío, consulta) sí se ejecutó contra el sandbox.
+- Los comprobantes generados y firmados con la biblioteca se probaron en el sandbox de Hacienda y fueron aceptados, igual que el flujo de envío (token, envío, consulta). Esa prueba no forma parte de los tests del repositorio, y un comprobante que el sandbox acepta con unos datos puede ser rechazado con otros (por ejemplo, por un CABYS que no corresponde a la actividad del emisor).
 
 ## Diferencias entre el Anexo y los XSD publicados
 

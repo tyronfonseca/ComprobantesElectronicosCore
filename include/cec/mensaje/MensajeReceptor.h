@@ -21,6 +21,7 @@
 #include "cec/domain/Diagnostics.h"
 #include "cec/domain/Money.h"
 #include "cec/rules/RuleValidationHelpers.h"
+#include "cec/parsing/CaracteresXml.h"
 
 namespace cec::mensaje {
 
@@ -312,6 +313,8 @@ inline DiagnosticList validar(const MensajeReceptorRequest& r) {
                    "El tipo de documento del consecutivo (posiciones 9 y 10) debe ser " + tipoMensaje + " para este mensaje.");
     }
 
+    parsing::caracteres_xml::revisar(d, "detalleMensaje", r.detalleMensaje); // texto libre: debe ser válido en XML 1.0
+
     const size_t largoDetalle = detalle::caracteres(r.detalleMensaje);
     if (largoDetalle > 160) {
         d.addError("RULE_MR_DETALLE_LARGO", "detalleMensaje",
@@ -356,9 +359,6 @@ inline DiagnosticList validar(const MensajeReceptorRequest& r) {
                        "La factura no tiene impuesto: no se indican la condición ni montos a acreditar o de gasto.");
         }
         return d;
-    }
-    if (r.montoTotalImpuesto.empty() && !ci.empty()) {
-        d.addError("RULE_MR_IMPUESTO_REQUERIDO", "montoTotalImpuesto", "Indique el monto total del impuesto de la factura.");
     }
     if (ci.empty()) {
         d.addError("RULE_MR_CONDICION_REQUERIDA", "condicionImpuesto",

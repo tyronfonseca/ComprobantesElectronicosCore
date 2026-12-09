@@ -161,7 +161,7 @@ public:
                 diags.addError("RULE_EMISOR_OTRAS_SENAS_EXTRANJERO_PROHIBIDO", "emisor.otrasSenasExtranjero",
                     "El campo OtrasSenasExtranjero del emisor es de uso exclusivo para Factura Electrónica de Compra cuando el tipo de identificación del emisor es Extranjero No Domiciliado (05).");
             } else if (!RuleValidationHelpers::textoEnRango(*emisor.otrasSenasExtranjero, 5, 300)) {
-                diags.addError("RULE_EMISOR_OTRAS_SENAS_EXTRANJERO_LENGHT", "emisor.otrasSenasExtranjero",
+                diags.addError("RULE_EMISOR_OTRAS_SENAS_EXTRANJERO_LENGTH", "emisor.otrasSenasExtranjero",
                     "El campo OtrasSenasExtranjero del emisor debe tener entre 5 y 300 caracteres.");
             }
         }

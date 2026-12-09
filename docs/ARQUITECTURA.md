@@ -72,7 +72,7 @@ El recorrido emite eventos a un `IEscritorArbol` (abrir y cerrar documento, nodo
 
 ## Firma XAdES-EPES
 
-`XadesSigner::signXml` agrega al XML un `ds:Signature` envuelta (enveloped) con RSA-SHA256, la política de firma de Hacienda y tres referencias: el documento completo (con las transformaciones enveloped-signature y C14N), `SignedProperties` y `KeyInfo`.
+`XadesSigner::signXml` agrega al XML un `ds:Signature` envuelta (enveloped) con RSA-SHA256, la política de firma de Hacienda de la v4.4 (Anexo 2) y tres referencias: el documento completo (con las transformaciones enveloped-signature y C14N), `SignedProperties` y `KeyInfo`.
 
 Detalle que importa: los digests de `KeyInfo` y de `SignedProperties` se calculan con el nodo ya insertado en el documento, porque el C14N inclusivo de un subárbol incluye los namespaces declarados en sus ancestros (`XmlCanonicalizer` lo hace). Calcularlos sobre una copia suelta produce una firma que parece válida y que Hacienda rechaza con "El XML fue modificado luego de haber sido firmado". El XML final se imprime sin formato; cualquier espacio agregado después de firmar la invalida.
 
@@ -108,7 +108,7 @@ La lista de funciones exportadas al WebAssembly está escrita a mano en `scripts
 ## Pruebas
 
 - **Unitarias** (`test/unit`): una por tema; las reglas se prueban con un caso válido al que se le cambia un dato.
-- **Golden** (`test/golden/<caso>`): `request.json`, `expected.xml` y `expected_comprobante.json` de un comprobante válido por cada tipo y variante. Los bindings de TypeScript y Swift comparan contra los mismos casos, así que los tres producen el mismo XML.
+- **Golden** (`test/golden/<caso>`): `request.json`, `expected.xml` y `expected_comprobante.json` de un comprobante válido por cada tipo y variante. Los bindings de TypeScript y Swift comparan contra los mismos casos, así que producen el mismo XML que el core.
 - **Firma**: además de la verificación criptográfica, un test recalcula los digests de cada referencia sobre el XML firmado ya reparseado, como lo hace Hacienda.
 - La firma generada también se verificó con una implementación independiente de XMLDSig (libxml2 vía lxml) durante el desarrollo; ese verificador no forma parte del repositorio.
 

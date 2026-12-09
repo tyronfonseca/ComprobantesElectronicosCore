@@ -489,8 +489,8 @@ CEC_API cec_status cec_result_comprobante_recibido(
  * Los textos son UTF-8 terminados en cero y viven hasta cec_result_free.
  */
 typedef struct cec_certificado_c {
-    const char* sujeto;
-    const char* emisor;
+    const char* sujeto;             /* "CN=NOMBRE PEÑA, O=EMPRESA, C=CR": UTF-8, el atributo más específico primero */
+    const char* emisor;             /* en el mismo formato */
     const char* numeroSerie;
     const char* validoDesde;        /* ISO 8601 UTC */
     const char* validoHasta;        /* ISO 8601 UTC */

@@ -1,5 +1,6 @@
 #include "cec/codec/JsonCodec.h"
 #include "cec/codec/EscritorJson.h"
+#include "cec/codec/JsonDecimalExacto.h"
 #include <json.hpp>
 #include <stdexcept>
 #include <sstream>
@@ -109,20 +110,12 @@ private:
         error(ruta(padre, clave), "un código de catálogo (texto o entero)");
     }
 
-    /// @brief Monto o cantidad: preferiblemente texto ("1500.50"); se acepta número.
+    /// @brief Monto o cantidad: preferiblemente texto ("1500.50"); se acepta número (el lector lo conserva como texto exacto).
     static std::string decimal(const json& o, const std::string& clave, const std::string& padre) {
         const json* v = valor(o, clave);
         if (!v) return "";
         if (v->is_string()) return v->get<std::string>();
         if (v->is_number_integer()) return std::to_string(v->get<int64_t>());
-        if (v->is_number_float()) {
-            std::ostringstream ss;
-            ss << std::fixed << std::setprecision(5) << v->get<double>();
-            std::string s = ss.str();
-            s.erase(s.find_last_not_of('0') + 1);
-            if (!s.empty() && s.back() == '.') s.pop_back();
-            return s;
-        }
         error(ruta(padre, clave), "un decimal (texto o número)");
     }
 
@@ -316,7 +309,7 @@ private:
 parsing::ComprobanteRequestDTO JsonCodec::decodeRequest(std::string_view jsonStr) {
     json raiz;
     try {
-        raiz = json::parse(jsonStr);
+        raiz = parsearDecimalExacto<json>(jsonStr); // los números decimales llegan como texto, sin pasar por double
     } catch (const std::exception& e) {
         throw std::invalid_argument(std::string("JSON inválido: ") + e.what());
     }
@@ -357,7 +350,7 @@ std::string JsonCodec::encodeResult(const service::ComprobanteResult& result) {
         root["comprobante"] = FormatoJson::comoJson(*result.comprobante);
     }
 
-    return root.dump();
+    return root.dump(-1, ' ', false, json::error_handler_t::replace); // un mensaje con bytes UTF-8 inválidos no debe lanzar
 }
 
 std::string JsonCodec::encodeSignResult(const service::FirmaResult& result) {
@@ -398,7 +391,7 @@ std::string JsonCodec::encodeSignResult(const service::FirmaResult& result) {
         };
     }
 
-    return root.dump();
+    return root.dump(-1, ' ', false, json::error_handler_t::replace); // un mensaje con bytes UTF-8 inválidos no debe lanzar
 }
 
 } // namespace cec::codec

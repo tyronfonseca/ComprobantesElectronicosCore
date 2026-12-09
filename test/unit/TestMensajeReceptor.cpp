@@ -362,3 +362,29 @@ TEST(MensajeReceptor, CApiLeeElComprobanteSinJson) {
 
     EXPECT_EQ(cec_result_comprobante_recibido(nullptr, &c), CEC_STATUS_ERR_NULL_POINTER);
 }
+
+TEST(MensajeReceptor, CApiJsonNoRedondeaLosMontosNumericos) {
+    // Un monto JSON con 6 decimales ya no se redondea a 5 en silencio: llega completo y la regla lo rechaza.
+    const std::string json = R"({"clave":"50601102600310112345600100001010000000001112345678","numeroCedulaEmisor":"3101123456",
+        "fechaEmisionDoc":"2026-10-05T09:00:00-06:00","mensaje":"1","montoTotalImpuesto":13000,"codigoActividad":"471100",
+        "condicionImpuesto":"01","montoTotalImpuestoAcreditar":13000,"totalFactura":113000.123456,"numeroCedulaReceptor":"3101987654",
+        "numeroConsecutivoReceptor":"00100001050000000001"})";
+    cec_result* res = nullptr;
+    ASSERT_EQ(cec_mensaje_receptor_json(reinterpret_cast<const uint8_t*>(json.data()), json.size(), &res), CEC_STATUS_OK);
+    int32_t ok = 1;
+    cec_result_is_success(res, &ok);
+    EXPECT_EQ(ok, 0);
+    const uint8_t* data = nullptr;
+    size_t len = 0;
+    cec_result_data(res, &data, &len);
+    EXPECT_NE(std::string(reinterpret_cast<const char*>(data), len).find("RULE_MR_MONTO_INVALIDO"), std::string::npos);
+    cec_result_free(res);
+}
+
+TEST(MensajeReceptor, DetalleConCaracterDeControlEsInvalido) {
+    auto r = aceptacion();
+    r.detalleMensaje = std::string("Monto \x01 no coincide");
+    EXPECT_TRUE(tiene(cec::mensaje::validar(r), "PARSE_CARACTER_NO_XML"));
+    r.detalleMensaje = "Línea 1\nLínea 2\ty más";   // salto de línea y tabulación sí son válidos
+    EXPECT_FALSE(tiene(cec::mensaje::validar(r), "PARSE_CARACTER_NO_XML"));
+}

@@ -14,6 +14,21 @@ namespace cec::crypto {
 
 namespace {
 
+/// Texto para el contenido de un elemento: el emisor de un certificado puede traer "&", "<" o ">" en su nombre.
+static std::string escaparTextoXml(const std::string& s) {
+    std::string r;
+    r.reserve(s.size());
+    for (char c : s) {
+        switch (c) {
+            case '&': r += "&amp;"; break;
+            case '<': r += "&lt;"; break;
+            case '>': r += "&gt;"; break;
+            default: r += c;
+        }
+    }
+    return r;
+}
+
 static std::string generateUniqueSuffix() {
     auto now = std::chrono::system_clock::now().time_since_epoch().count();
     // Un generador por hilo: uno compartido sería una condición de carrera al firmar desde varios hilos.
@@ -174,7 +189,7 @@ std::pair<FirmaPreparada, domain::DiagnosticList> XadesSigner::prepararFirma(
         << "<ds:DigestValue>" << certInfo.digestSha256Base64 << "</ds:DigestValue>"
         << "</xades:CertDigest>"
         << "<xades:IssuerSerial>"
-        << "<ds:X509IssuerName>" << certInfo.emisor << "</ds:X509IssuerName>"
+        << "<ds:X509IssuerName>" << escaparTextoXml(certInfo.emisorDn) << "</ds:X509IssuerName>"
         << "<ds:X509SerialNumber>" << certInfo.serialNumber << "</ds:X509SerialNumber>"
         << "</xades:IssuerSerial>"
         << "</xades:Cert>"
@@ -183,7 +198,6 @@ std::pair<FirmaPreparada, domain::DiagnosticList> XadesSigner::prepararFirma(
         << "<xades:SignaturePolicyId>"
         << "<xades:SigPolicyId>"
         << "<xades:Identifier>" << HACIENDA_POLICY_URL << "</xades:Identifier>"
-        << "<xades:Description>" << HACIENDA_POLICY_DESC << "</xades:Description>"
         << "</xades:SigPolicyId>"
         << "<xades:SigPolicyHash>"
         << "<ds:DigestMethod Algorithm=\"" << sha256 << "\"></ds:DigestMethod>"

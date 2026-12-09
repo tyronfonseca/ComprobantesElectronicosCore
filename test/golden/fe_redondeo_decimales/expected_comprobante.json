@@ -1,0 +1,107 @@
+{
+  "Clave": "50601092615580000000100100001010000000108187654321",
+  "ProveedorSistemas": "3101225890",
+  "CodigoActividadEmisor": "6201.0",
+  "CodigoActividadReceptor": "6810.0",
+  "NumeroConsecutivo": "00100001010000000108",
+  "FechaEmision": "2026-09-01T13:48:02-06:00",
+  "Emisor": {
+    "Nombre": "EMISOR EJEMPLO CON DIMEX",
+    "Identificacion": {
+      "Tipo": "03",
+      "Numero": "155800000001"
+    },
+    "NombreComercial": "Software Ejemplo",
+    "Ubicacion": {
+      "Provincia": "1",
+      "Canton": "08",
+      "Distrito": "01",
+      "Barrio": "Centro",
+      "OtrasSenas": "Casa 12, portón negro"
+    },
+    "Telefono": {
+      "CodigoPais": 506,
+      "NumTelefono": 22000101
+    },
+    "CorreoElectronico": [
+      "facturacion@example.com"
+    ]
+  },
+  "Receptor": {
+    "Nombre": "CLIENTE EJEMPLO S.A.",
+    "Identificacion": {
+      "Tipo": "02",
+      "Numero": "3101000202"
+    },
+    "Ubicacion": {
+      "Provincia": "4",
+      "Canton": "08",
+      "Distrito": "03",
+      "OtrasSenas": "Edificio Ejemplo, piso 3"
+    },
+    "Telefono": {
+      "CodigoPais": 506,
+      "NumTelefono": 22000202
+    },
+    "CorreoElectronico": "facturaelectronica@example.com"
+  },
+  "CondicionVenta": "01",
+  "DetalleServicio": {
+    "LineaDetalle": [
+      {
+        "NumeroLinea": 1,
+        "CodigoCABYS": "4523000000000",
+        "Cantidad": "3.333",
+        "UnidadMedida": "Unid",
+        "Detalle": "Orden de compra 4500907121 - Septiembre 2026",
+        "PrecioUnitario": "0.33333",
+        "MontoTotal": "1.11099",
+        "Descuento": [
+          {
+            "MontoDescuento": "0.01000",
+            "CodigoDescuento": "07"
+          }
+        ],
+        "SubTotal": "1.10099",
+        "BaseImponible": "1.10099",
+        "Impuesto": [
+          {
+            "Codigo": "01",
+            "CodigoTarifaIVA": "08",
+            "Tarifa": "13.00",
+            "Monto": "0.14313"
+          }
+        ],
+        "ImpuestoAsumidoEmisorFabrica": "0.00000",
+        "ImpuestoNeto": "0.14313",
+        "MontoTotalLinea": "1.24412"
+      }
+    ]
+  },
+  "ResumenFactura": {
+    "CodigoTipoMoneda": {
+      "CodigoMoneda": "CRC",
+      "TipoCambio": "1.00000"
+    },
+    "TotalMercanciasGravadas": "1.11099",
+    "TotalGravado": "1.11099",
+    "TotalVenta": "1.11099",
+    "TotalDescuentos": "0.01000",
+    "TotalVentaNeta": "1.10099",
+    "TotalDesgloseImpuesto": [
+      {
+        "Codigo": "01",
+        "CodigoTarifaIVA": "08",
+        "TotalMontoImpuesto": "0.14313"
+      }
+    ],
+    "TotalImpuesto": "0.14313",
+    "MedioPago": [
+      {
+        "TipoMedioPago": "04",
+        "TotalMedioPago": "1.24412"
+      }
+    ],
+    "TotalComprobante": "1.24412"
+  }
+}

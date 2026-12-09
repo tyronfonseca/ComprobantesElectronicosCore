@@ -1,0 +1,101 @@
+{
+  "Clave": "50601092615580000000100100001010000000106187654321",
+  "ProveedorSistemas": "3101225890",
+  "CodigoActividadEmisor": "6201.0",
+  "CodigoActividadReceptor": "6810.0",
+  "NumeroConsecutivo": "00100001010000000106",
+  "FechaEmision": "2026-09-01T13:48:02-06:00",
+  "Emisor": {
+    "Nombre": "EMISOR EJEMPLO CON DIMEX",
+    "Identificacion": {
+      "Tipo": "03",
+      "Numero": "155800000001"
+    },
+    "NombreComercial": "Software Ejemplo",
+    "Ubicacion": {
+      "Provincia": "1",
+      "Canton": "08",
+      "Distrito": "01",
+      "Barrio": "Centro",
+      "OtrasSenas": "Casa 12, portón negro"
+    },
+    "Telefono": {
+      "CodigoPais": 506,
+      "NumTelefono": 22000101
+    },
+    "CorreoElectronico": [
+      "facturacion@example.com"
+    ]
+  },
+  "Receptor": {
+    "Nombre": "CLIENTE EJEMPLO S.A.",
+    "Identificacion": {
+      "Tipo": "02",
+      "Numero": "3101000202"
+    },
+    "Ubicacion": {
+      "Provincia": "4",
+      "Canton": "08",
+      "Distrito": "03",
+      "OtrasSenas": "Edificio Ejemplo, piso 3"
+    },
+    "Telefono": {
+      "CodigoPais": 506,
+      "NumTelefono": 22000202
+    },
+    "CorreoElectronico": "facturaelectronica@example.com"
+  },
+  "CondicionVenta": "01",
+  "DetalleServicio": {
+    "LineaDetalle": [
+      {
+        "NumeroLinea": 1,
+        "CodigoCABYS": "9310100000000",
+        "Cantidad": "1.000",
+        "UnidadMedida": "Sp",
+        "Detalle": "Consulta medica general",
+        "PrecioUnitario": "20000.00000",
+        "MontoTotal": "20000.00000",
+        "SubTotal": "20000.00000",
+        "BaseImponible": "20000.00000",
+        "Impuesto": [
+          {
+            "Codigo": "01",
+            "CodigoTarifaIVA": "04",
+            "Tarifa": "4.00",
+            "Monto": "800.00000"
+          }
+        ],
+        "ImpuestoAsumidoEmisorFabrica": "0.00000",
+        "ImpuestoNeto": "800.00000",
+        "MontoTotalLinea": "20800.00000"
+      }
+    ]
+  },
+  "ResumenFactura": {
+    "CodigoTipoMoneda": {
+      "CodigoMoneda": "CRC",
+      "TipoCambio": "1.00000"
+    },
+    "TotalServGravados": "20000.00000",
+    "TotalGravado": "20000.00000",
+    "TotalVenta": "20000.00000",
+    "TotalVentaNeta": "20000.00000",
+    "TotalDesgloseImpuesto": [
+      {
+        "Codigo": "01",
+        "CodigoTarifaIVA": "04",
+        "TotalMontoImpuesto": "800.00000"
+      }
+    ],
+    "TotalImpuesto": "800.00000",
+    "TotalIVADevuelto": "800.00000",
+    "MedioPago": [
+      {
+        "TipoMedioPago": "02",
+        "TotalMedioPago": "20000.00000"
+      }
+    ],
+    "TotalComprobante": "20000.00000"
+  }
+}

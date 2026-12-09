@@ -137,11 +137,56 @@ jobs:
           path: ComprobantesElectronicosCore-windows-x64-${{ github.ref_name }}.zip
 
   # --------------------------------------------------------------------------
-  # 4. Create GitHub Release with Attached Assets
+  # 4. Package WebAssembly + TypeScript binding (navegador y Node)
+  # --------------------------------------------------------------------------
+  package-wasm:
+    name: Package WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Caché de OpenSSL para WebAssembly
+        uses: actions/cache@v4
+        with:
+          # build_wasm.sh compila libcrypto.a con emcc; con la caché solo ocurre la primera vez
+          path: deps/openssl_wasm
+          key: openssl-wasm-3.3.2-${{ runner.os }}
+
+      - name: Build WASM (release)
+        run: ./scripts/build_wasm.sh
+
+      - name: 'Setup Node.js (el binding usa type stripping, Node >= 22.18)'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test TypeScript binding against the WASM
+        working-directory: bindings/typescript
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Package WASM + binding
+        run: ./scripts/empaquetar_wasm.sh "${{ github.ref_name }}"
+
+      - name: Upload WASM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cec-wasm
+          path: dist/ComprobantesElectronicosCore-wasm-${{ github.ref_name }}.tar.gz
+
+  # --------------------------------------------------------------------------
+  # 5. Create GitHub Release with Attached Assets
   # --------------------------------------------------------------------------
   publish-release:
     name: Publish GitHub Release
-    needs: [package-linux, package-macos, package-windows]
+    needs: [package-linux, package-macos, package-windows, package-wasm]
     runs-on: ubuntu-latest
     steps:
       - name: Download all built artifacts

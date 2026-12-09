@@ -14,7 +14,11 @@
 #include <sstream>
 #include <iomanip>
 #include <cstring>
+#include <cstdio>
 #include <cstdint>
+#include <ctime>
+#include <string>
+#include <vector>
 
 namespace cec::crypto {
 
@@ -28,16 +32,119 @@ static std::string getOpenSSLError() {
     return std::string(buf);
 }
 
+/// Fecha ASN.1 (siempre en UTC) como ISO 8601: "2026-10-21T19:44:37Z".
 static std::string asn1TimeToIsoString(const ASN1_TIME* time) {
     if (!time) return "";
+    std::tm tm{};
+    if (!ASN1_TIME_to_tm(time, &tm)) return "";
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02dZ",
+                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+    return buf;
+}
+
+/// Nombre legible: RFC 4514 con el atributo más específico primero, valores en UTF-8 (las tildes no se escapan) y ", " entre atributos.
+static std::string nombreLegible(const X509_NAME* name) {
+    if (!name) return "";
     BIO* bio = BIO_new(BIO_s_mem());
     if (!bio) return "";
-    ASN1_TIME_print(bio, time);
-    char buf[128] = {0};
-    int len = BIO_read(bio, buf, sizeof(buf) - 1);
+    const unsigned long flags = (XN_FLAG_RFC2253 & ~(ASN1_STRFLGS_ESC_MSB | XN_FLAG_SEP_MASK)) | XN_FLAG_SEP_CPLUS_SPC;
+    X509_NAME_print_ex(bio, name, 0, flags);
+    char* datos = nullptr;
+    const long largo = BIO_get_mem_data(bio, &datos);
+    std::string r = (largo > 0 && datos) ? std::string(datos, static_cast<size_t>(largo)) : std::string();
     BIO_free(bio);
-    if (len <= 0) return "";
-    return std::string(buf, len);
+    return r;
+}
+
+/// Nombre corto de RFC 4514 para el atributo, o null si no lo tiene (entonces va como OID).
+static const char* nombreCortoRfc4514(int nid) {
+    switch (nid) {
+        case NID_commonName: return "CN";
+        case NID_localityName: return "L";
+        case NID_stateOrProvinceName: return "ST";
+        case NID_organizationName: return "O";
+        case NID_organizationalUnitName: return "OU";
+        case NID_countryName: return "C";
+        case NID_streetAddress: return "STREET";
+        case NID_domainComponent: return "DC";
+        case NID_userId: return "UID";
+        default: return nullptr;
+    }
+}
+
+static std::string escaparRfc4514(const std::string& v) {
+    std::string r;
+    for (size_t i = 0; i < v.size(); ++i) {
+        const char c = v[i];
+        if (c == '\0') { r += "\\00"; continue; }
+        const bool especial = c == ',' || c == '+' || c == '"' || c == '\\' || c == '<' || c == '>' || c == ';';
+        const bool alInicio = i == 0 && (c == '#' || c == ' ');
+        const bool alFinal = i + 1 == v.size() && c == ' ';
+        if (especial || alInicio || alFinal) r += '\\';
+        r += c;
+    }
+    return r;
+}
+
+/// Valor en DER (etiqueta, longitud y contenido) en hexadecimal minúscula, como "#130c342d3030302d303034303137".
+static std::string valorDerHex(const ASN1_STRING* s) {
+    static const char* hex = "0123456789abcdef";
+    std::vector<unsigned char> der;
+    der.push_back(static_cast<unsigned char>(ASN1_STRING_type(s)));
+    const size_t largo = static_cast<size_t>(ASN1_STRING_length(s));
+    if (largo < 128) {
+        der.push_back(static_cast<unsigned char>(largo));
+    } else {
+        std::vector<unsigned char> bytes;
+        for (size_t n = largo; n > 0; n >>= 8) bytes.insert(bytes.begin(), static_cast<unsigned char>(n & 0xFF));
+        der.push_back(static_cast<unsigned char>(0x80 | bytes.size()));
+        der.insert(der.end(), bytes.begin(), bytes.end());
+    }
+    const unsigned char* datos = ASN1_STRING_get0_data(s);
+    der.insert(der.end(), datos, datos + largo);
+    std::string r = "#";
+    for (unsigned char b : der) { r += hex[b >> 4]; r += hex[b & 0x0F]; }
+    return r;
+}
+
+/**
+ * Nombre en RFC 4514 como lo escribe Java (X500Principal.getName(RFC2253)) y como aparece en el ejemplo del Anexo 2:
+ * atributos en orden inverso al del certificado, los de nombre corto (CN, O, OU, C...) con su valor en UTF-8 y el resto
+ * como "OID=#valor DER en hexadecimal", por ejemplo "2.5.4.5=#130c342d3030302d303034303137" para el número de serie.
+ */
+static std::string nombreRfc4514(const X509_NAME* name) {
+    if (!name) return "";
+    std::vector<std::vector<std::string>> rdns; // un RDN puede tener varios atributos (se unen con '+')
+    int conjunto = -1;
+    for (int i = 0; i < X509_NAME_entry_count(name); ++i) {
+        const X509_NAME_ENTRY* e = X509_NAME_get_entry(name, i);
+        const ASN1_OBJECT* obj = X509_NAME_ENTRY_get_object(e);
+        const ASN1_STRING* valor = X509_NAME_ENTRY_get_data(e);
+
+        std::string tipo, texto;
+        if (const char* corto = nombreCortoRfc4514(OBJ_obj2nid(obj))) {
+            tipo = corto;
+            unsigned char* utf8 = nullptr;
+            const int n = ASN1_STRING_to_UTF8(&utf8, valor);
+            if (n >= 0 && utf8) texto = escaparRfc4514(std::string(reinterpret_cast<char*>(utf8), static_cast<size_t>(n)));
+            OPENSSL_free(utf8);
+        } else {
+            char oid[128] = {0};
+            OBJ_obj2txt(oid, sizeof(oid), obj, 1);
+            tipo = oid;
+            texto = valorDerHex(valor);
+        }
+        const int set = X509_NAME_ENTRY_set(e);
+        if (set != conjunto || rdns.empty()) { rdns.emplace_back(); conjunto = set; }
+        rdns.back().push_back(tipo + "=" + texto);
+    }
+    std::string r;
+    for (auto it = rdns.rbegin(); it != rdns.rend(); ++it) {
+        if (!r.empty()) r += ',';
+        for (size_t k = 0; k < it->size(); ++k) { if (k) r += '+'; r += (*it)[k]; }
+    }
+    return r;
 }
 
 static std::string asn1IntegerToString(const ASN1_INTEGER* serial) {
@@ -54,13 +161,9 @@ static std::string asn1IntegerToString(const ASN1_INTEGER* serial) {
 /// Metadatos del certificado: titular, emisor, serie, vigencia, DER en Base64 y su huella SHA-256.
 static CertificadoInfo infoDesdeX509(X509* cert) {
     CertificadoInfo info;
-    char* subjectOneline = X509_NAME_oneline(X509_get_subject_name(cert), nullptr, 0);
-    info.sujeto = subjectOneline ? subjectOneline : "";
-    OPENSSL_free(subjectOneline);
-
-    char* issuerOneline = X509_NAME_oneline(X509_get_issuer_name(cert), nullptr, 0);
-    info.emisor = issuerOneline ? issuerOneline : "";
-    OPENSSL_free(issuerOneline);
+    info.sujeto = nombreLegible(X509_get_subject_name(cert));
+    info.emisor = nombreLegible(X509_get_issuer_name(cert));
+    info.emisorDn = nombreRfc4514(X509_get_issuer_name(cert));
 
     info.serialNumber = asn1IntegerToString(X509_get_serialNumber(cert));
 

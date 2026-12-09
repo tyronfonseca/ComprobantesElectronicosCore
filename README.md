@@ -80,7 +80,7 @@ Algunas verificaciones requieren información que solo tiene el Ministerio de Ha
 ├── schemas/                  JSON Schema del request
 ├── bindings/
 │   ├── typescript/           Binding TypeScript/WebAssembly (@cec-cr/core)
-│   └── swift/                Binding Swift (Swift Package Manager)
+│   ├── swift/                Binding Swift (Swift Package Manager)
 ├── examples/
 │   ├── cpp/                  Ejemplo de la API de C++
 │   ├── c_api/                Ejemplo de la API de C

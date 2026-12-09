@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FacturaElectronica xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Clave>50601092615580000000100100001010000000106187654321</Clave>
+  <ProveedorSistemas>3101225890</ProveedorSistemas>
+  <CodigoActividadEmisor>6201.0</CodigoActividadEmisor>
+  <CodigoActividadReceptor>6810.0</CodigoActividadReceptor>
+  <NumeroConsecutivo>00100001010000000106</NumeroConsecutivo>
+  <FechaEmision>2026-09-01T13:48:02-06:00</FechaEmision>
+  <Emisor>
+    <Nombre>EMISOR EJEMPLO CON DIMEX</Nombre>
+    <Identificacion>
+      <Tipo>03</Tipo>
+      <Numero>155800000001</Numero>
+    </Identificacion>
+    <NombreComercial>Software Ejemplo</NombreComercial>
+    <Ubicacion>
+      <Provincia>1</Provincia>
+      <Canton>08</Canton>
+      <Distrito>01</Distrito>
+      <Barrio>Centro</Barrio>
+      <OtrasSenas>Casa 12, portón negro</OtrasSenas>
+    </Ubicacion>
+    <Telefono>
+      <CodigoPais>506</CodigoPais>
+      <NumTelefono>22000101</NumTelefono>
+    </Telefono>
+    <CorreoElectronico>facturacion@example.com</CorreoElectronico>
+  </Emisor>
+  <Receptor>
+    <Nombre>CLIENTE EJEMPLO S.A.</Nombre>
+    <Identificacion>
+      <Tipo>02</Tipo>
+      <Numero>3101000202</Numero>
+    </Identificacion>
+    <Ubicacion>
+      <Provincia>4</Provincia>
+      <Canton>08</Canton>
+      <Distrito>03</Distrito>
+      <OtrasSenas>Edificio Ejemplo, piso 3</OtrasSenas>
+    </Ubicacion>
+    <Telefono>
+      <CodigoPais>506</CodigoPais>
+      <NumTelefono>22000202</NumTelefono>
+    </Telefono>
+    <CorreoElectronico>facturaelectronica@example.com</CorreoElectronico>
+  </Receptor>
+  <CondicionVenta>01</CondicionVenta>
+  <DetalleServicio>
+    <LineaDetalle>
+      <NumeroLinea>1</NumeroLinea>
+      <CodigoCABYS>9310100000000</CodigoCABYS>
+      <Cantidad>1.000</Cantidad>
+      <UnidadMedida>Sp</UnidadMedida>
+      <Detalle>Consulta medica general</Detalle>
+      <PrecioUnitario>20000.00000</PrecioUnitario>
+      <MontoTotal>20000.00000</MontoTotal>
+      <SubTotal>20000.00000</SubTotal>
+      <BaseImponible>20000.00000</BaseImponible>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>04</CodigoTarifaIVA>
+        <Tarifa>4.00</Tarifa>
+        <Monto>800.00000</Monto>
+      </Impuesto>
+      <ImpuestoAsumidoEmisorFabrica>0.00000</ImpuestoAsumidoEmisorFabrica>
+      <ImpuestoNeto>800.00000</ImpuestoNeto>
+      <MontoTotalLinea>20800.00000</MontoTotalLinea>
+    </LineaDetalle>
+  </DetalleServicio>
+  <ResumenFactura>
+    <CodigoTipoMoneda>
+      <CodigoMoneda>CRC</CodigoMoneda>
+      <TipoCambio>1.00000</TipoCambio>
+    </CodigoTipoMoneda>
+    <TotalServGravados>20000.00000</TotalServGravados>
+    <TotalGravado>20000.00000</TotalGravado>
+    <TotalVenta>20000.00000</TotalVenta>
+    <TotalVentaNeta>20000.00000</TotalVentaNeta>
+    <TotalDesgloseImpuesto>
+      <Codigo>01</Codigo>
+      <CodigoTarifaIVA>04</CodigoTarifaIVA>
+      <TotalMontoImpuesto>800.00000</TotalMontoImpuesto>
+    </TotalDesgloseImpuesto>
+    <TotalImpuesto>800.00000</TotalImpuesto>
+    <TotalIVADevuelto>800.00000</TotalIVADevuelto>
+    <MedioPago>
+      <TipoMedioPago>02</TipoMedioPago>
+      <TotalMedioPago>20000.00000</TotalMedioPago>
+    </MedioPago>
+    <TotalComprobante>20000.00000</TotalComprobante>
+  </ResumenFactura>
+</FacturaElectronica>

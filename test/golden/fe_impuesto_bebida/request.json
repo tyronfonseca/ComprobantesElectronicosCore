@@ -1,0 +1,85 @@
+{
+  "tipoDocumento": "01",
+  "clave": "50601092615580000000100100001010000000105187654321",
+  "proveedorSistemas": "3101225890",
+  "codigoActividadEmisor": "6201.0",
+  "codigoActividadReceptor": "6810.0",
+  "numeroConsecutivo": "00100001010000000105",
+  "fechaEmision": "2026-09-01T13:48:02-06:00",
+  "emisor": {
+    "nombre": "EMISOR EJEMPLO CON DIMEX",
+    "identificacion": {
+      "tipo": "03",
+      "numero": "155800000001"
+    },
+    "nombreComercial": "Software Ejemplo",
+    "ubicacion": {
+      "provincia": "1",
+      "canton": "08",
+      "distrito": "01",
+      "barrio": "Centro",
+      "otrasSenas": "Casa 12, portón negro"
+    },
+    "telefono": {
+      "codigoPais": "506",
+      "numTelefono": "22000101"
+    },
+    "correoElectronico": [
+      "facturacion@example.com"
+    ]
+  },
+  "receptor": {
+    "nombre": "CLIENTE EJEMPLO S.A.",
+    "identificacion": {
+      "tipo": "02",
+      "numero": "3101000202"
+    },
+    "ubicacion": {
+      "provincia": "4",
+      "canton": "08",
+      "distrito": "03",
+      "otrasSenas": "Edificio Ejemplo, piso 3"
+    },
+    "telefono": {
+      "codigoPais": "506",
+      "numTelefono": "22000202"
+    },
+    "correoElectronico": "facturaelectronica@example.com"
+  },
+  "condicionVenta": "01",
+  "detalleServicio": [
+    {
+      "numeroLinea": 1,
+      "codigoCABYS": "2111102000000",
+      "cantidad": "12",
+      "unidadMedida": "Unid",
+      "detalle": "Bebida gaseosa",
+      "precioUnitario": "700",
+      "impuestos": [
+        {
+          "codigo": "05",
+          "datosImpuestoEspecifico": {
+            "cantidadUnidadMedida": "600",
+            "volumenUnidadConsumo": "600",
+            "impuestoUnidad": "0.01"
+          }
+        },
+        {
+          "codigo": "01",
+          "codigoTarifaIVA": "08"
+        }
+      ]
+    }
+  ],
+  "resumenFactura": {
+    "codigoTipoMoneda": {
+      "codigoMoneda": "CRC",
+      "tipoCambio": "1"
+    },
+    "mediosPago": [
+      {
+        "tipoMedioPago": "04"
+      }
+    ]
+  }
+}

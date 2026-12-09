@@ -29,9 +29,9 @@ inline std::vector<uint8_t> generarP12Prueba(const std::string& pin, const std::
     // Un nombre propio en vez de modificar el que devuelve X509_get_subject_name: en las versiones recientes de
     // OpenSSL ese getter devuelve const X509_NAME*.
     X509_NAME* name = X509_NAME_new();
-    X509_NAME_add_entry_by_txt(name, "C", MBSTRING_ASC, (const unsigned char*)"CR", -1, -1, 0);
-    X509_NAME_add_entry_by_txt(name, "O", MBSTRING_ASC, (const unsigned char*)"BCCR-SINPE", -1, -1, 0);
-    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (const unsigned char*)subjectCN.c_str(), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "C", MBSTRING_UTF8, (const unsigned char*)"CR", -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "O", MBSTRING_UTF8, (const unsigned char*)"BCCR-SINPE", -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_UTF8, (const unsigned char*)subjectCN.c_str(), -1, -1, 0);
     X509_set_subject_name(x509, name);
     X509_set_issuer_name(x509, name);
     X509_NAME_free(name);

@@ -134,6 +134,47 @@ TEST(Calculo, IvaDevueltoProporcionalEnVentaMixta) {
     EXPECT_EQ(total(res, "TotalComprobante"), "31700.00000"); // 30000 + 2100 - 400
 }
 
+TEST(Calculo, VentaMixtaConTarjetaSinMontoExigeElIvaDevuelto) {
+    auto req = request("fe_servicios");
+    auto producto = req.detalleServicio[0];
+    producto.precioUnitario = "10000";
+    producto.numeroLinea = 2;
+    req.detalleServicio = {lineaServicioSalud("20000"), producto};
+    req.detalleServicio[0].numeroLinea = 1;
+    req.mediosPago = {{"02", "", ""}, {"01", "", ""}}; // la tarjeta sin monto: no se puede prorratear
+    const auto res = procesar(req);
+    EXPECT_FALSE(res.isSuccess);
+    EXPECT_TRUE(fixtures::tiene(res, "RULE_IVA_DEVUELTO_REQUIRED")) << fixtures::diagnosticos(res);
+}
+
+TEST(Calculo, LaExoneracionParcialRepartePorLaDivisionExactaSinRedondearElPorcentaje) {
+    auto req = request("fe_servicios");
+    req.detalleServicio[0].exoneracion = parsing::ExoneracionInput{};
+    auto& e = *req.detalleServicio[0].exoneracion;
+    e.tipoDocumentoEX1 = "04";
+    e.numeroDocumento = "AL-00012345-24";
+    e.nombreInstitucion = "01";
+    e.fechaEmisionEX = "2026-01-15T00:00:00-06:00";
+    e.tarifaExonerada = "8";
+    const auto res = procesar(req);
+    ASSERT_TRUE(res.isSuccess) << fixtures::diagnosticos(res);
+    // Venta 89270: IVA 13 % = 11605,10; exonerado 8 % = 7141,60. Exonerado de la venta = 89270 x 7141,60 / 11605,10 =
+    // 54935,38462 (con el porcentaje redondeado a 5 decimales saldría 54934,97260).
+    EXPECT_EQ(total(res, "TotalServExonerado"), "54935.38462");
+    EXPECT_EQ(total(res, "TotalServGravados"), "34334.61538");
+    EXPECT_EQ(total(res, "TotalVenta"), "89270.00000");
+}
+
+TEST(Calculo, UnMontoConMasDeCincoDecimalesEsUnErrorDeFormatoConSuRuta) {
+    auto req = request("fe_servicios");
+    req.detalleServicio[0].precioUnitario = "0.000019";
+    const auto res = procesar(req);
+    EXPECT_FALSE(res.isSuccess);
+    EXPECT_EQ(fixtures::ruta(res, "PARSE_DECIMAL_INVALID"), "detalleServicio[0].precioUnitario") << fixtures::diagnosticos(res);
+    req.detalleServicio[0].precioUnitario = "89270.500000"; // ceros de más: mismo valor, se acepta
+    EXPECT_TRUE(procesar(req).isSuccess);
+}
+
 TEST(Calculo, ServicioYMercanciaSeClasificanPorCabys) {
     const auto res = procesar(request("fe_completa"));
     ASSERT_TRUE(res.isSuccess) << fixtures::diagnosticos(res);

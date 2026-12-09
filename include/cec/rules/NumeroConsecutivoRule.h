@@ -29,7 +29,7 @@ public:
         if (c.substr(8, 2) != expectedTipoCode) {
             diags.addError(inv.isREP ? "RULE_REP_CONSECUTIVO_TIPO_DOC" : "RULE_CONSECUTIVO_TIPO_DOC",
                 "numeroConsecutivo",
-                "El tipo de documento en el consecutivo (posiciones 8-9) debe coincidir con el comprobante (" +
+                "El tipo de documento en el consecutivo (posiciones 9-10) debe coincidir con el comprobante (" +
                 std::string(expectedTipoCode) + ").",
                 domain::DiagnosticCategory::BusinessRule);
         }

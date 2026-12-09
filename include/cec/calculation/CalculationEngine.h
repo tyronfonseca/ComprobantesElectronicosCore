@@ -420,12 +420,13 @@ private:
             if (ivaExonerado.isZero() || ivaTotal.isZero()) {
                 gravado = base;
             } else {
-                // Porcentaje de exoneración = monto exonerado / monto del impuesto
-                int64_t ratio = 0;
-                if (!domain::aritmetica128::multiplicarDividirTruncado(ivaExonerado.scaledValue(), domain::Money::SCALE, ivaTotal.scaledValue(), ratio)) {
+                // Monto exonerado = base x (monto exonerado / monto del impuesto). Se multiplica antes de dividir:
+                // redondear el porcentaje a 5 decimales primero haría perder hasta base x 0,00001.
+                int64_t exoneradoEscalado = 0;
+                if (!domain::aritmetica128::multiplicarDividirRedondeado(base.scaledValue(), ivaExonerado.scaledValue(), ivaTotal.scaledValue(), exoneradoEscalado)) {
                     throw std::overflow_error("Overflow al calcular el porcentaje de exoneración");
                 }
-                exonerado = base.multiplyScaled(ratio);
+                exonerado = domain::Money::fromScaled(exoneradoEscalado);
                 gravado = base - exonerado;
             }
         }

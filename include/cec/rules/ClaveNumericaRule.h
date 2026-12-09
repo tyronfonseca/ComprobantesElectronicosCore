@@ -8,13 +8,13 @@ namespace cec::rules {
 /**
  * @brief Regla 1: Validación de Clave Numérica (notas 1, 3 y 4.1).
  *
- * Estructura (posiciones base 0):
- *   [0-2]   Código de país "506"
- *   [3-8]   Fecha DDMMYY
- *   [9-20]  Identificación del obligado tributario (12 dígitos, rellenada con ceros a la izquierda)
- *   [21-40] Número consecutivo (20 dígitos; tipo de documento en [29-30])
- *   [41]    Situación: 1 Normal, 2 Contingencia, 3 Sin internet
- *   [42-49] Código de seguridad
+ * Estructura (posiciones como las cuenta el Anexo, desde 1):
+ *   1-3     Código de país "506"
+ *   4-9     Fecha DDMMYY
+ *   10-21   Identificación del obligado tributario (12 dígitos, rellenada con ceros a la izquierda)
+ *   22-41   Número consecutivo (20 dígitos; tipo de documento en 30-31)
+ *   42      Situación: 1 Normal, 2 Contingencia, 3 Sin internet
+ *   43-50   Código de seguridad
  */
 class ClaveNumericaRule : public IValidationRule {
 public:
@@ -28,13 +28,13 @@ public:
             return;
         }
 
-        // Solo la identificación (posiciones 9-20) admite letras, para personas jurídicas
+        // Solo la identificación (posiciones 10-21) admite letras, para personas jurídicas
         for (std::size_t i = 0; i < inv.clave.length(); ++i) {
             const auto ch = static_cast<unsigned char>(inv.clave[i]);
             const bool enIdentificacion = i >= 9 && i <= 20;
             if (enIdentificacion ? !std::isalnum(ch) : !std::isdigit(ch)) {
                 diags.addError("RULE_CLAVE_FORMAT", "clave",
-                    "La clave solo admite dígitos, salvo la identificación (posiciones 9-20), que admite letras para personas jurídicas.",
+                    "La clave solo admite dígitos, salvo la identificación (posiciones 10-21), que admite letras para personas jurídicas.",
                     domain::DiagnosticCategory::BusinessRule);
                 return;
             }
@@ -49,13 +49,13 @@ public:
         const char situacion = inv.clave[41];
         if (situacion < '1' || situacion > '3') {
             diags.addError("RULE_CLAVE_SITUACION", "clave",
-                "La situación del comprobante en la clave (posición 41) debe ser 1 (Normal), 2 (Contingencia) o 3 (Sin internet).",
+                "La situación del comprobante en la clave (posición 42) debe ser 1 (Normal), 2 (Contingencia) o 3 (Sin internet).",
                 domain::DiagnosticCategory::BusinessRule);
         }
 
         if (inv.numeroConsecutivo.length() == 20 && inv.clave.compare(21, 20, inv.numeroConsecutivo) != 0) {
             diags.addError("RULE_CLAVE_CONSECUTIVO_MISMATCH", "clave",
-                "El número consecutivo contenido en la clave (posiciones 21-40) debe coincidir con NumeroConsecutivo.",
+                "El número consecutivo contenido en la clave (posiciones 22-41) debe coincidir con NumeroConsecutivo.",
                 domain::DiagnosticCategory::BusinessRule);
         }
 
@@ -64,7 +64,7 @@ public:
         if (inv.clave.substr(29, 2) != expectedTipoCode) {
             const std::string code = inv.isREP ? "RULE_REP_CLAVE_TIPO_DOC" : "RULE_CLAVE_TIPO_DOC";
             diags.addError(code, "clave",
-                "El tipo de documento en la clave (posiciones 29-30) debe coincidir con el comprobante (" +
+                "El tipo de documento en la clave (posiciones 30-31) debe coincidir con el comprobante (" +
                 std::string(expectedTipoCode) + ").",
                 domain::DiagnosticCategory::BusinessRule);
         }
@@ -104,8 +104,8 @@ private:
         if (inv.clave.compare(9, 12, esperado) != 0) {
             diags.addError("RULE_CLAVE_IDENTIFICACION_MISMATCH", "clave",
                 inv.isFEC
-                    ? "La identificación en la clave (posiciones 9-20) debe coincidir con la del receptor en Factura Electrónica de Compra."
-                    : "La identificación en la clave (posiciones 9-20) debe coincidir con la del emisor.",
+                    ? "La identificación en la clave (posiciones 10-21) debe coincidir con la del receptor en Factura Electrónica de Compra."
+                    : "La identificación en la clave (posiciones 10-21) debe coincidir con la del emisor.",
                 domain::DiagnosticCategory::BusinessRule);
         }
     }

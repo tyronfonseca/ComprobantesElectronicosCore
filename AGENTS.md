@@ -57,7 +57,7 @@ python3 scripts/validar_xsd.py test/golden/*/expected.xml   # valida XML contra 
 
 Después de cambiar el core hay que recompilar el WebAssembly (`make wasm`) antes de probar el binding TypeScript o el ejemplo web; un `cec.wasm` viejo produce síntomas confusos (por ejemplo, una firma que Hacienda rechaza). Los goldens se regeneran con `GOLDEN_UPDATE=1 ./build/CECTests --gtest_filter='Golden*'` y el diff de `test/golden` se revisa a mano.
 
-Estado esperado de la suite en un árbol limpio: todos los tests de C++ (`make test`), de TypeScript (`npm test`) y de Swift (`swift test`) pasan. Si alguno falla antes de tu cambio, dilo en vez de ocultarlo.
+Estado esperado de la suite en un árbol limpio: todos los tests de C++ (`make test`), de TypeScript (`npm test`), y de Swift (`swift test`) pasan. Si alguno falla antes de tu cambio, dilo en vez de ocultarlo.
 
 ## Convenciones
 

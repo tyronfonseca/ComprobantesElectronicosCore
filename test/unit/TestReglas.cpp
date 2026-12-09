@@ -685,3 +685,70 @@ TEST(ReglasREP, ReferenciaObligatoria) {
     req.informacionReferencia.clear();
     EXPECT_DIAG(procesar(req), "RULE_REP_REFERENCIA_REQUIRED");
 }
+
+// ── Caracteres que XML 1.0 no admite ─────────────────────────────────────────────────────────────
+
+class CaracterNoXmlTest : public ::testing::TestWithParam<std::string> {};
+
+TEST_P(CaracterNoXmlTest, ElTextoConUnCaracterIlegalSeRechazaConSuRuta) {
+    auto req = request("fe_servicios");
+    req.detalleServicio[0].detalle = "Servicio " + GetParam() + " fin";
+    const auto res = procesar(req);
+    EXPECT_DIAG(res, "PARSE_CARACTER_NO_XML");
+    EXPECT_EQ(fixtures::ruta(res, "PARSE_CARACTER_NO_XML"), "detalleServicio[0].detalle");
+    EXPECT_FALSE(res.isSuccess);
+    EXPECT_TRUE(res.xml.empty());
+}
+
+INSTANTIATE_TEST_SUITE_P(Reglas, CaracterNoXmlTest,
+    ::testing::Values(std::string("\x01"), std::string("\x08"), std::string("\x0B"), std::string("\x0C"), std::string("\x1F"),
+                      std::string("\xEF\xBF\xBE"),      // U+FFFE
+                      std::string("\xEF\xBF\xBF"),      // U+FFFF
+                      std::string("\xC3"),              // UTF-8 truncado
+                      std::string("\xFF"),              // byte que no existe en UTF-8
+                      std::string("\xC0\xAF"),          // secuencia sobrelarga
+                      std::string("\xED\xA0\x80"),      // sustituto UTF-16 codificado
+                      std::string("\xF4\x90\x80\x80")), // por encima de U+10FFFF
+    [](const auto& info) { return "Caso" + std::to_string(info.index); });
+
+TEST(ReglasCaracteresXml, ElNulSeRechaza) {
+    auto req = request("fe_servicios");
+    req.detalleServicio[0].detalle = std::string("a\0b", 3);
+    EXPECT_DIAG(procesar(req), "PARSE_CARACTER_NO_XML");
+}
+
+TEST(ReglasCaracteresXml, LosCaracteresLegalesSePermiten) {
+    auto req = request("fe_servicios");
+    // Tabulación, salto de línea, retorno de carro, acentos, eñes, un símbolo y un carácter fuera del BMP
+    req.detalleServicio[0].detalle = "Línea 1\n\tLínea 2\r señalización ☕ \xF0\x9F\x98\x80 \xEF\xBF\xBD";
+    EXPECT_VALIDO(procesar(req));
+}
+
+TEST(ReglasCaracteresXml, RevisaTodosLosCamposDeTexto) {
+    auto req = request("fe_completa");
+    const std::string malo = "x\x02y";
+    req.emisor.nombre = malo;
+    req.receptor->nombre = malo;
+    req.detalleServicio[1].codigosComerciales[0].codigo = malo;
+    req.detalleServicio[0].descuentos[0].naturalezaDescuento = malo;
+    req.detalleServicio[0].exoneracion->numeroDocumento = malo;
+    req.otrosCargos[0].detalle = malo;
+    const auto res = procesar(req);
+    std::vector<std::string> rutas;
+    for (const auto& d : res.diagnostics.items()) if (d.code == "PARSE_CARACTER_NO_XML") rutas.push_back(d.path);
+    auto tiene = [&](const char* r) { return std::find(rutas.begin(), rutas.end(), r) != rutas.end(); };
+    EXPECT_TRUE(tiene("emisor.nombre"));
+    EXPECT_TRUE(tiene("receptor.nombre"));
+    EXPECT_TRUE(tiene("detalleServicio[1].codigosComerciales[0].codigo"));
+    EXPECT_TRUE(tiene("detalleServicio[0].descuentos[0].naturalezaDescuento"));
+    EXPECT_TRUE(tiene("detalleServicio[0].exoneracion.numeroDocumento"));
+    EXPECT_TRUE(tiene("otrosCargos[0].detalle"));
+    EXPECT_EQ(rutas.size(), 6u);
+}
+
+TEST(ReglasCaracteresXml, TambienEnCalcularQueNoGeneraXml) {
+    auto req = request("fe_servicios");
+    req.detalleServicio[0].detalle = "a\x01";
+    const auto res = cec::service::ComprobanteService::calcular(req);
+    EXPECT_DIAG(res, "PARSE_CARACTER_NO_XML");
+}
